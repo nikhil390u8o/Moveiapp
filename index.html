@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NeonStream — Movie Stream (YouTube IDs)</title>
+  <style>
+    :root {
+      --bg: #050406;
+      --neon1: #00f6ff;
+      --neon2: #ff00d9;
+      --neon3: #7cff00;
+      --glass: rgba(255,255,255,0.03);
+      --card: rgba(255,255,255,0.03);
+    }
+
+    /* Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, Segoe UI, system-ui, Arial, Helvetica, sans-serif;
+    }
+    html, body, #app {
+      height: 100%;
+    }
+    body {
+      background: url('https://files.catbox.moe/232lea.jpg') no-repeat center center fixed;
+      background-size: cover;
+      color: #e9eef8;
+      overflow-y: auto;
+    }
+
+    /* Header */
+    header {
+      position: relative;
+      z-index: 3;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 20px;
+      text-shadow: 0 0 10px rgba(0,250,255,.06), 0 0 30px rgba(255,0,217,.03);
+      color: var(--neon1);
+    }
+    .logo .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, var(--neon1), var(--neon2));
+      box-shadow: 0 0 12px var(--neon1);
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Search */
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass);
+      padding: 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+    }
+    .search input {
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: #eaf6ff;
+      width: 220px;
+      font-size: 14px;
+    }
+    .neon-btn {
+      --g: linear-gradient(90deg, var(--neon1), var(--neon2));
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--neon1);
+      text-shadow: 0 0 6px rgba(0,246,255,0.2);
+      box-shadow: 0 6px 30px rgba(0,0,0,.6), 0 0 14px rgba(0,246,255,0.06) inset;
+    }
+    .neon-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+    }
+
+    /* Small dp video in top-right */
+    .dp-wrap {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dp {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.06);
+      box-shadow: 0 0 18px rgba(0,0,0,.6), 0 0 18px rgba(255,0,217,0.06);
+      cursor: pointer;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dp video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* DP info card (hidden by default) */
+    .dp-info {
+      position: fixed;
+      right: 18px;
+      top: 86px;
+      z-index: 5;
+      width: 300px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(8px);
+      display: none;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0,255,200,0.02);
+    }
+    .dp-info h4 {
+      color: var(--neon2);
+      margin-bottom: 6px;
+    }
+    .dp-info p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.2;
+    }
+
+    /* Hero area with big intro text and play button */
+    .hero {
+      position: relative;
+      z-index: 2;
+      padding: 60px 24px 24px;
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+    }
+    .hero-left {
+      flex: 1;
+      max-width: 760px;
+    }
+    .intro {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding: 22px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+    }
+    .intro h1 {
+      font-size: 36px;
+      color: var(--neon1);
+      text-shadow: 0 0 18px rgba(0,246,255,0.06);
+    }
+    .intro p {
+      margin-top: 8px;
+      color: rgba(255,255,255,0.85);
+      line-height: 1.4;
+    }
+    .big-play {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    }
+    .big-play .icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(90deg, var(--neon1), var(--neon2));
+      box-shadow: 0 0 20px rgba(0,246,255,0.12);
+      font-weight: 700;
+      color: #0a0a0a;
+    }
+
+    /* Movies listing layout */
+    .catalog {
+      padding: 18px 24px 60px;
+      z-index: 2;
+      position: relative;
+    }
+    .cols {
+      display: flex;
+      gap: 18px;
+    }
+    .col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .movie-card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .movie-thumb {
+      width: 140px;
+      height: 80px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .movie-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .movie-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .movie-meta {
+      flex: 1;
+    }
+    .movie-meta h5 {
+      color: var(--neon1);
+      font-size: 15px;
+    }
+    .movie-meta p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+    }
+    .play-small {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.04);
+      cursor: pointer;
+      background: transparent;
+      color: var(--neon2);
+    }
+    .side-by-side {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .side-by-side .movie-card {
+      flex: 1;
+    }
+
+    /* Downside row */
+    .down-row {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .down-row .movie-card {
+      width: calc(33.333% - 8px);
+      min-width: 180px;
+    }
+
+    /* Modal for player */
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9;
+      background: rgba(0,0,0,0.75);
+    }
+    .modal .inner {
+      width: min(1100px, 95%);
+      aspect-ratio: 16/9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .modal iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .modal .close {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      color: var(--neon1);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    /* Small helper */
+    .muted-note {
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+      margin-top: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .cols {
+        flex-direction: column;
+      }
+      .down-row .movie-card {
+        width: calc(50% - 8px);
+      }
+      .intro h1 {
+        font-size: 28px;
+      }
+    }
+    @media (max-width: 520px) {
+      .down-row .movie-card {
+        width: 100%;
+      }
+      .search input {
+        width: 120px;
+      }
+      .dp {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    /* Neon glow on hover for cards */
+    .movie-card:hover {
+      box-shadow: 0 6px 30px rgba(0,0,0,0.6), 0 0 18px rgba(0,246,255,0.03);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span class="dot"></span>
+          NeonStream
+        </div>
+        <button class="neon-btn" id="add-movie" style="margin-top: 8px;">+ Add Movie</button>
+      </div>
+
+      <div class="controls">
+        <div class="search" role="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="opacity:.9">
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <input id="search" placeholder="Search movies, actors, ids..." />
+        </div>
+      </div>
+    </header>
+
+    <!-- Small dp video top-right -->
+    <div class="dp-wrap">
+      <div class="dp" id="dp-toggle" title="Profile / Info">
+        <video src="https://player.vimeo.com/external/471073735.sd.mp4?s=3c3e3f5d2f5d2f5d2f5d2f5d2f5d2f5d2f5d2f5d&profile_id=139&oauth2_token_id=1234567890" autoplay muted loop playsinline></video>
+      </div>
+    </div>
+
+    <!-- DP info card -->
+    <div class="dp-info" id="dp-info">
+      <h4>NeonStream Profile</h4>
+      <p>Welcome — click any thumbnail to open the movie in player. Search filters titles & YouTube IDs. Use the Add Movie button to quickly add a new YouTube ID to the catalog (client-side).</p>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="neon-btn" id="close-dp">Close</button>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-left">
+        <div class="intro">
+          <!-- Removed: "Stream movies instantly — via YouTube ID" and paragraph -->
+          <div style="margin-top:14px">
+            <button class="big-play" id="hero-play" data-id="Is2nuMziedQ">
+              <div class="icon">▶</div>
+              <div style="text-align:left">
+                <div style="font-weight:700">Play Featured</div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.7)">Autoplay enabled — will open player</div>
+              </div>
+            </button>
+            <div class="muted-note">Note: Browser autoplay policies may require interaction — clicking the button is considered user interaction.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column can be used for featured items -->
+      <div style="width:360px;z-index:2">
+        <div style="background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);backdrop-filter:blur(8px)">
+          <h3 style="color:var(--neon2);margin-bottom:8px">Featured</h3>
+          <div id="featured-list" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog -->
+    <main class="catalog" id="catalog">
+      <div class="cols">
+        <div class="col" id="left-col">
+          <h4 style="color:var(--neon3);margin-bottom:8px">Left Column</h4>
+          <!-- Left side-by-side examples inserted by JS -->
+        </div>
+        <div class="col" id="right-col">
+          <h4 style="color:var(--neon1);margin-bottom:8px">Right Column</h4>
+          <!-- Right side-by-side examples inserted by JS -->
+        </div>
+      </div>
+
+      <div style="margin-top:18px">
+        <h4 style="color:var(--neon2);margin-bottom:8px">Downside</h4>
+        <div class="down-row" id="down-row">
+          <!-- Downside tiles inserted by JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Player modal -->
+    <div class="modal" id="modal" aria-hidden="true">
+      <div class="inner" role="dialog" aria-modal="true" aria-label="Video player">
+        <button class="close" id="modal-close">✕</button>
+        <iframe id="player" src="" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ====== Sample movie dataset (You can edit/use Add Movie to add more) ====== */
+    const movies = [
+      { title: "Featured: Sample Movie", id: "Is2nuMziedQ", side: "left", desc: "Featured trailer — sample." },
+      { title: "Action: Fast & Neon", id: "dQw4w9WgXcQ", side: "right", desc: "Sample ID used as placeholder." },
+      { title: "Drama: City Lights", id: "3JZ_D3ELwOQ", side: "left", desc: "Side-by-side sample." },
+      { title: "Comedy: Laugh Riot", id: "M7lc1UVf-VE", side: "right", desc: "Downside candidate." },
+      { title: "Indie: Quiet Storm", id: "5NV6Rdv1a3I", side: "down", desc: "Downside grid item." },
+      { title: "Sci-Fi: Neon Skies", id: "2Vv-BfVoq4g", side: "down", desc: "Downside grid item." }
+    ];
+
+    /* Utilities */
+    function ytThumb(id) {
+      return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+    }
+
+    function createMovieCard(m) {
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      
+      // Thumbnail/Video
+      const thumb = document.createElement('div');
+      thumb.className = 'movie-thumb';
+      if (m.side === 'left' || m.side === 'right') {
+        const video = document.createElement('video');
+        video.src = 'https://player.vimeo.com/external/471073735.sd.mp4?s=3c3e3f5d2f5d2f5d2f5d2f5d2f5d2f5d2f5d2f5d&profile_id=139&oauth2_token_id=1234567890';
+        video.autoplay = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsinline = true;
+        video.poster = ytThumb(m.id); // Fallback image
+        thumb.appendChild(video);
+      } else {
+        const img = document.createElement('img');
+        img.src = ytThumb(m.id);
+        img.alt = m.title;
+        thumb.appendChild(img);
+      }
+      
+      // Meta
+      const meta = document.createElement('div');
+      meta.className = 'movie-meta';
+      const h = document.createElement('h5');
+      h.textContent = m.title;
+      const p = document.createElement('p');
+      p.textContent = m.desc + ' — YouTube ID: ' + m.id;
+      meta.appendChild(h);
+      meta.appendChild(p);
+      
+      // Play small button
+      const play = document.createElement('button');
+      play.className = 'play-small';
+      play.textContent = 'Play';
+      play.onclick = () => openPlayer(m.id);
+      
+      // Assemble: side-by-side sometimes
+      card.appendChild(thumb);
+      card.appendChild(meta);
+      card.appendChild(play);
+      
+      // Clicking thumbnail/video opens too
+      thumb.onclick = () => openPlayer(m.id);
+      return card;
+    }
+
+    /* Render lists */
+    function renderCatalog(filter = '') {
+      const left = document.getElementById('left-col');
+      const right = document.getElementById('right-col');
+      const down = document.getElementById('down-row');
+      const feat = document.getElementById('featured-list');
+      
+      left.querySelectorAll('.movie-card').forEach(n => n.remove());
+      right.querySelectorAll('.movie-card').forEach(n => n.remove());
+      down.innerHTML = '';
+      feat.innerHTML = '';
+
+      // Featured: first movie
+      if (movies.length) {
+        const f = movies[0];
+        const fcard = createMovieCard(f);
+        const wrapper = document.createElement('div');
+        wrapper.appendChild(fcard);
+        feat.appendChild(wrapper);
+      }
+
+      // Build left/right/down lists (skip first used as featured)
+      movies.slice(1).forEach(m => {
+        const q = (m.title + ' ' + m.id + ' ' + (m.desc || '')).toLowerCase();
+        if (filter && !q.includes(filter.toLowerCase())) return;
+        const card = createMovieCard(m);
+        if (m.side === 'left') left.appendChild(card);
+        else if (m.side === 'right') right.appendChild(card);
+        else down.appendChild(card);
+      });
+
+      // If left or right columns empty, show placeholder
+      if (!left.querySelector('.movie-card')) {
+        left.innerHTML += `<div style="color:rgba(255,255,255,0.5);padding:8px">No items on left</div>`;
+      }
+      if (!right.querySelector('.movie-card')) {
+        right.innerHTML += `<div style="color:rgba(255,255,255,0.5);padding:8px">No items on right</div>`;
+      }
+      if (!down.querySelector('.movie-card')) {
+        down.innerHTML += `<div style="color:rgba(255,255,255,0.5);padding:8px">No items in downside</div>`;
+      }
+    }
+
+    /* Player modal functions */
+    const modal = document.getElementById('modal');
+    const player = document.getElementById('player');
+
+    function openPlayer(youtubeId) {
+      // Set embed src with autoplay=1
+      const src = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+      player.src = src;
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closePlayer() {
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      player.src = ''; // Stop playback
+    }
+
+    // Wire modal close
+    document.getElementById('modal-close').addEventListener('click', closePlayer);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closePlayer();
+    });
+
+    /* Search */
+    const searchInput = document.getElementById('search');
+    searchInput.addEventListener('input', (e) => renderCatalog(e.target.value.trim()));
+
+    /* Add Movie (client-side) */
+    document.getElementById('add-movie').addEventListener('click', () => {
+      const id = prompt('Enter YouTube ID (e.g. Is2nuMziedQ):');
+      if (!id) return;
+      const title = prompt('Title for this movie:') || ('Untitled ' + id);
+      const side = prompt('Where to place? (left / right / down)').toLowerCase();
+      movies.push({
+        title,
+        id,
+        side: (side === 'left' || side === 'right') ? side : 'down',
+        desc: 'Added manually'
+      });
+      renderCatalog(searchInput.value.trim());
+      alert('Movie added to catalog (client-side).');
+    });
+
+    /* DP toggle */
+    const dpToggle = document.getElementById('dp-toggle');
+    const dpInfo = document.getElementById('dp-info');
+    const closeDp = document.getElementById('close-dp');
+    dpToggle.addEventListener('click', () => {
+      dpInfo.style.display = dpInfo.style.display === 'block' ? 'none' : 'block';
+    });
+    closeDp.addEventListener('click', () => {
+      dpInfo.style.display = 'none';
+    });
+
+    /* Hero play wired */
+    document.getElementById('hero-play').addEventListener('click', function() {
+      const id = this.getAttribute('data-id');
+      if (id) openPlayer(id);
+    });
+
+    /* Initial render */
+    renderCatalog('');
+
+    /* Keyboard accessibility: space/enter on dp toggles */
+    dpToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        dpToggle.click();
+      }
+    });
+
+    /* Prevent accidental dragging of images */
+    document.querySelectorAll('img').forEach(img => img.draggable = false);
+  </script>
+</body>
+</html>
